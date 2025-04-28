@@ -15,8 +15,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/OneSignal/OneSignal-XCFramework",
       "state" : {
-        "revision" : "72e4fa4c3d83f6c1f7b35955e0793754ea2dd15d",
-        "version" : "5.2.4"
+        "revision" : "8fcd9c4dbc8ab8bb6383dd4e9bde068a6b6d4f93",
+        "version" : "5.2.15"
       }
     }
   ],

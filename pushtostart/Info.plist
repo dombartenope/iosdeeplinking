@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>We need your location to send geofenced messages</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -16,6 +18,8 @@
 		</dict>
 	</array>
 	<key>OneSignal_in_app_message_hide_drop_shadow</key>
+	<false/>
+	<key>OneSignal_in_app_message_hide_gray_overlay</key>
 	<false/>
 	<key>OneSignal_suppress_launch_urls</key>
 	<true/>

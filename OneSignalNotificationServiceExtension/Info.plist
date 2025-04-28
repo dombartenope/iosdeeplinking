@@ -8,6 +8,8 @@
 		<string>com.apple.usernotifications.service</string>
 		<key>NSExtensionPrincipalClass</key>
 		<string>$(PRODUCT_MODULE_NAME).NotificationService</string>
+        <key>UNNotificationExtensionCategory</key>
+        <string>OSNotificationCarousel</string>
 	</dict>
 </dict>
 </plist>

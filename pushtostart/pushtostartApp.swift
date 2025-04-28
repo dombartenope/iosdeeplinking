@@ -6,6 +6,7 @@ import OneSignalOutcomes
 import OneSignalInAppMessages
 import Mixpanel
 import Foundation
+import CoreLocation
 
 import CallKit
 import PushKit
@@ -14,8 +15,8 @@ import UserNotifications
 
 /* OFFLINE LOGGING IMPORTS */
 //This enables the below "LOGGING" code blocks to log to the device console (offline)
-import Darwin
-import os.log
+//import Darwin
+//import os.log
 /* END OFFLINE LOGGING IMPORTS */
 
 @main
@@ -23,10 +24,11 @@ struct pushtostartApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     @StateObject private var urlViewModel = URLViewModel()
     @StateObject private var liveActivityViewModel = LiveActivityViewModel()
-
+    @StateObject private var locationViewModel = LocationManager()
+    
     var body: some Scene {
         WindowGroup {
-            ContentView(viewModel: liveActivityViewModel, urlVM: urlViewModel)
+            ContentView(viewModel: liveActivityViewModel, urlVM: urlViewModel, locationVM: locationViewModel)
                 .onAppear {
                     appDelegate.setURLViewModel(urlViewModel) // Pass the instance to AppDelegate
                 }
@@ -42,7 +44,25 @@ struct pushtostartApp: App {
 // }
 /* END LOGGING EXTENSION */
 
-class AppDelegate: UIResponder, UIApplicationDelegate, OSNotificationClickListener, OSInAppMessageClickListener, PKPushRegistryDelegate{
+class AppDelegate: UIResponder, UIApplicationDelegate, OSNotificationClickListener, OSInAppMessageClickListener, OSInAppMessageLifecycleListener, PKPushRegistryDelegate, OSNotificationLifecycleListener{
+    
+    /*
+     Troubleshooting Instructions:
+     The code in the onClick(event: OSNotificationClickEvent) function logs the notification's raw payload,
+     additional data, and specifically checks for the presence of the "images" key within the nested "custom.a" dictionary.
+     This logging helps diagnose any issues related to Carousel push notifications and their image data.
+     Remove or comment out this section after verification to clean up console output.
+     */
+    
+    /* OPEN SETTINGS ON APP LAUNCH*/
+    //    func openSettings() {
+    //        guard let settingsURL = URL(string: UIApplication.openSettingsURLString) else { return }
+    //        guard UIApplication.shared.canOpenURL(settingsURL) else { return }
+    //        UIApplication.shared.open(settingsURL){success in
+    //            print("Settings Opened: \(success)")
+    //        }
+    //    }
+    /* END OPEN SETTINGS ON APP LAUNCH*/
     
     /* VOIP LOGIC */
     let callController = CXCallController()
@@ -57,7 +77,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, OSNotificationClickListen
         print("==================== VOIP RECEIVED ====================")
     }
     /* END VOIP LOGIC */
-
+    
     
     private var urlVM: URLViewModel?
     
@@ -65,11 +85,25 @@ class AppDelegate: UIResponder, UIApplicationDelegate, OSNotificationClickListen
         self.urlVM = urlViewModel
     }
     
+    
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey : Any]? = nil) -> Bool {
+        
+        //START Authorize OS Notification Carousel Category
+        // Register carousel category SYNCHRONOUSLY before OneSignal initializes
+        if #available(iOS 10.0, *) {
+            let categoryIdentifier = "OSNotificationCarousel"
+            let carouselNext = UNNotificationAction(identifier: "OSNotificationCarousel.next", title: ">>", options: [])
+            let carouselPrevious = UNNotificationAction(identifier: "OSNotificationCarousel.previous", title: "<<", options: [])
+            let carouselCategory = UNNotificationCategory(identifier: categoryIdentifier, actions: [carouselNext, carouselPrevious], intentIdentifiers: [], options: [])
+            UNUserNotificationCenter.current().setNotificationCategories([carouselCategory])
+            print("Registered OSNotificationCarousel category")
+        }
+        //END Authorize OS Notification Carousel Category
         
         /* LOGGING REDIRECT */
         //Enable this to log to the device console (offline)
-        // if true /*isatty(STDERR_FILENO) != 1*/ { // if no terminal is attached to stderr
+        //        if true {
+        //            // if no terminal is attached to stderr
         //            let documentsUrl = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
         //            let logfileUrl = documentsUrl.appendingPathComponent("out.log")
         //            logfileUrl.withUnsafeFileSystemRepresentation { path in
@@ -85,93 +119,127 @@ class AppDelegate: UIResponder, UIApplicationDelegate, OSNotificationClickListen
         //                assert(result1 >= 0, String(cString: strerror(errno)))
         //                let result2 = dup2(fd, STDOUT_FILENO)
         //                assert(result2 >= 0, String(cString: strerror(errno)))
-
-        //                os_log("***** os_log: Test", log: OSLog.test, type: .debug)
-        //                print("***** print:Test")
-        //                NSLog("***** NSLog: Test")
+        //
+        //                os_log("* os_log: Test", log: OSLog.test, type: .debug)
+        //                print("* print: Test")
+        //                NSLog("* NSLog: Test")
         //            }
         //        }
         /* END LOGGING REDIRECT */
-
+        
         /* LOGGING CALL */
         //Enable this to log to the device console (offline)
-        // os_log("os_log: Test", log: OSLog.test, type: .debug)
-        // print("print: Test")
-        // NSLog("NSLog: Test")
+        //         os_log("os_log: Test", log: OSLog.test, type: .debug)
+        //         print("print: Test")
+        //         NSLog("NSLog: Test")
         /* END LOGGING CALL */
-
+        
         
         /* VOIP LOGIC */
         
         let voipRegistry = PKPushRegistry(queue: DispatchQueue.main)
         voipRegistry.delegate = self
         voipRegistry.desiredPushTypes = [.voIP]
-
+        
         /* END VOIP LOGIC*/
         
         /* MIXPANEL INTEGRATION -- DISABLED FOR PURPOSE OF DEMO
-            Mixpanel.initialize(token: ConfigManager.mixpanelToken, trackAutomaticEvents: false)
-            Mixpanel.mainInstance().track(event: "Signed Up", properties: [
-                "Signup Type": "Referral",
-            ])
-            Mixpanel.mainInstance().identify(distinctId: "dominick@onesignal.com");
-            Mixpanel.mainInstance().people.set(properties: [ "plan":"Premium", "$email":"dominick@onesignal.com", "User ID":"dom12345"])
-        */
+         Mixpanel.initialize(token: ConfigManager.mixpanelToken, trackAutomaticEvents: false)
+         Mixpanel.mainInstance().track(event: "Signed Up", properties: [
+         "Signup Type": "Referral",
+         ])
+         Mixpanel.mainInstance().identify(distinctId: "dominick@onesignal.com");
+         Mixpanel.mainInstance().people.set(properties: [ "plan":"Premium", "$email":"dominick@onesignal.com", "User ID":"dom12345"])
+         */
         
         //SDK SET UP
         OneSignal.Debug.setLogLevel(.LL_VERBOSE)
-        OneSignal.initialize("c78671ca-6d42-4d5b-98c1-f0775e95d0f4", withLaunchOptions: launchOptions)
+        //        OneSignal.setConsentRequired(true)
+        //        OneSignal.setConsentGiven(false)
+        let appId = "c78671ca-6d42-4d5b-98c1-f0775e95d0f4"
+        OneSignal.initialize(appId, withLaunchOptions: launchOptions)
+        /* OPEN SETTINGS ON LAUNCH */
+        //        openSettings()
+        /* END OPEN SETTINGS ON LAUNCH */
         
-        //NOTIFICATION PERMISSION AND LOGIC
+        //HARD CODED PERMISSION PROMPT
+        //        OneSignal.InAppMessages.addTrigger("prompt", withValue:"true")
+        //IN APP MESSAGE PERMISSION (ONLY USE ↑ ONE ↓ AT A TIME)
         OneSignal.Notifications.requestPermission({ accepted in
             print("OneSignalAppCode \(accepted)")
-        }, fallbackToSettings: false)
+        }, fallbackToSettings: true)
         
         OneSignal.Notifications.addClickListener(self)
+        OneSignal.Notifications.addForegroundLifecycleListener(self)
+        
+        // Re-register carousel category AFTER OneSignal initializes to ensure it's not overwritten
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+            UNUserNotificationCenter.current().getNotificationCategories { existingCategories in
+                var categories = existingCategories
+                let carouselNext = UNNotificationAction(identifier: "OSNotificationCarousel.next", title: "👉", options: [])
+                let carouselPrevious = UNNotificationAction(identifier: "OSNotificationCarousel.previous", title: "👈", options: [])
+                let carouselCategory = UNNotificationCategory(identifier: "OSNotificationCarousel", actions: [carouselNext, carouselPrevious], intentIdentifiers: [], options: [])
+                categories.insert(carouselCategory)
+                UNUserNotificationCenter.current().setNotificationCategories(categories)
+                print("Re-registered OSNotificationCarousel category after OneSignal init. Total categories: \(categories.count)")
+            }
+        }
         
         //USER LOGIC
-        OneSignal.login("eid_test")
+        let external_id = "dom_ios_demo"
+        OneSignal.login(external_id)
+        /* Local Cache of data tags*/
+        let tagList = OneSignal.User.getTags()
+        print("OneSignalAppCode User Tags from getTags() called after init: \(tagList)")
         
         /* LIVE ACTIVITY */
         // PUSH TO START LISTENER
         OneSignal.LiveActivities.setup(ptsAttributes.self)
         OneSignal.LiveActivities.setup(RideShareAttributes.self)
         
-        // MANUAL LIVE ACTIVITY TOKEN GENERATION METHOD
-//        if #available(iOS 17.2, *) {
-//          // Setup an async task to monitor and send pushToStartToken updates to OneSignalSDK.
-//          Task {
-//              for try await data in Activity<GameWidgetAttributes>.pushToStartTokenUpdates {
-//                  let token = data.map {String(format: "%02x", $0)}.joined()
-//                  OneSignal.LiveActivities.setPushToStartToken(GameWidgetAttributes.self, withToken: token)
-//              }
-//          }
-//          // Setup an async task to monitor for an activity to be started, for each started activity we
-//          // can then set up an async task to monitor and send updateToken updates to OneSignalSDK. If
-//          // there can be multiple instances of this activity-type, the activity-id (i.e. "my-activity-id") is
-//          // most likely passed down as an attribute within MyWidgetAttributes.
-//          Task {
-//              for await activity in Activity<GameWidgetAttributes>.activityUpdates {
-//                Task {
-//                    for await pushToken in activity.pushTokenUpdates {
-//                        let token = pushToken.map {String(format: "%02x", $0)}.joined()
-//                        OneSignal.LiveActivities.enter("my-activity-id", withToken: token)
-//                    }
-//                }
-//              }
-//          }
-//        }
-        /* END LIVE ACTIVITY */
-
+        if #available(iOS 16.1, *) {
+            observeLiveActivityPermissionChanges()
+        }
+        
+        //LOCATION PERMISSIONS
+        
         
         //IAM LOGIC
-        OneSignal.InAppMessages.addTrigger("test", withValue: "test")
+        
         OneSignal.InAppMessages.addClickListener(self)
         
-
+        OneSignal.InAppMessages.addTrigger("test", withValue: "true")
+        
+        OneSignal.InAppMessages.addLifecycleListener(self)
+        
+        print("OneSignalAppCode User Tags from getTags() called before return: \(OneSignal.User.getTags())")
         return true
     }
+    func onDidDisplay(event: OSInAppMessageDidDisplayEvent) {
+        print("OSInAppMessageLifecycleListener: onDidDisplay Message: \(event.message.messageId)")
+        if event.message.messageId == "whatever verizon's message id is" {
+            //show cisco
+            OneSignal.InAppMessages.addTrigger("cisco", withValue: "test")
+        } else {
+            //show uber eats
+            OneSignal.InAppMessages.addTrigger("ubereats", withValue: "test")
+        }
+    }
     
+    
+    @available(iOS 16.1, *)
+    private func observeLiveActivityPermissionChanges() {
+        let authInfo = ActivityAuthorizationInfo()
+        Task.detached(priority: .background) {
+            for await enabled in authInfo.activityEnablementUpdates {
+                if enabled {
+                    print("User Clicked Allow")
+                } else {
+                    print("User Clicked Don't Allow")
+                }
+            }
+        }
+    }
     func onClick(event: OSInAppMessageClickEvent){
         let actionId = event.result.actionId
         if actionId == "customscheme://test" {
@@ -179,17 +247,48 @@ class AppDelegate: UIResponder, UIApplicationDelegate, OSNotificationClickListen
         }
     }
     
+    func onWillDisplay(event: OSNotificationWillDisplayEvent) {
+        print("FOREGROUND HANDLER")
+        //        print("Preventing Notification From Being Shown...")
+        //        event.preventDefault()
+    }
+    
     func onClick(event: OSNotificationClickEvent) {
-      
-        if let launchURL = event.notification.launchURL {
-            DispatchQueue.main.async {
-                self.urlVM?.handleURL(launchURL) // Use the shared instance
-                print(launchURL)
+        // Debug troubleshooting section for Carousel push notification payload and images
+        // This can be removed after verification
+        
+        print("--- OSNotificationClickEvent received ---")
+        print("Notification Payload: \(String(describing: event.notification.rawPayload))")
+        print("Additional Data: \(event.notification.additionalData ?? [:])")
+        if let custom = event.notification.rawPayload as? [String: Any],
+           let customObj = custom["custom"] as? [String: Any],
+           let aObj = customObj["a"] as? [String: Any],
+           let imagesStr = aObj["images"] as? String {
+            print("[Carousel] Images key found! Value: \(imagesStr)")
+            let imagesArray = imagesStr.split(separator: ",").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            print("[Carousel] Parsed images array: \(imagesArray)")
+            if imagesArray.isEmpty {
+                print("[Carousel] WARNING: Images array is empty!")
             }
+        } else {
+            print("[Carousel] WARNING: Images key missing or not found in expected place!")
         }
         
-//        let rawOSPayload: String? = event.notification.rawPayload
         
+        if let launchURL = event.notification.launchURL {
+            DispatchQueue.main.async {
+                if let launchURLStr = launchURL as? String {
+                    self.urlVM?.handleURL(launchURLStr)
+                    print(launchURLStr)
+                } else if let url = launchURL as? URL {
+                    self.urlVM?.handleURL(url.absoluteString)
+                    print(url.absoluteString)
+                } else {
+                    print("launchURL is neither String nor URL: \(launchURL)")
+                }
+            }
+        }
+        //let rawOSPayload: String? = event.notification.rawPayload
         guard let iOSAttachments = event.notification.rawPayload as NSDictionary? as? [String: Any] else {return}
         print(iOSAttachments)
         
@@ -202,5 +301,21 @@ class AppDelegate: UIResponder, UIApplicationDelegate, OSNotificationClickListen
         }
         
     }
+    
+    /* LISTEN FOR IMPRESSION DURATION */
+    private var displayStart: Date?
+    
+    
+    func onDidDismiss(event: OSInAppMessageDidDismissEvent) {
+        guard let start = displayStart else { return }
+        let viewDuration = Date().timeIntervalSince(start)
+        print("In-App WebView viewed for \(viewDuration) sec")
+        
+    }
+    
+    /*CHECK EXISTING LOCATION */
+    func locationPermissions() -> Void{}
+        
 }
+
 

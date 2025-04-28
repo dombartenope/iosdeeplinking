@@ -29,11 +29,18 @@ struct ptsAttributes: OneSignalLiveActivityAttributes {
 struct ptsLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: ptsAttributes.self) { context in
-            // Lock screen/banner UI goes here
-            VStack {
-                Text("\(context.attributes.name) \(context.state.emoji)")
-                    .activityBackgroundTint(Color.cyan)
-                    .activitySystemActionForegroundColor(Color.black)
+            let isStale = context.isStale // This should flip to true after the stale date
+            //We can then set up a ternary in the widget UI to change it based on the ActivityState
+            if !isStale{
+                VStack {
+                    Text("\(context.attributes.name) \(context.state.emoji)")
+                        .activityBackgroundTint(Color.cyan)
+                        .activitySystemActionForegroundColor(Color.black)
+                }
+            }  else {
+                VStack {
+                    Text("Please open the app to continue to receive updates")
+                }
             }
         } dynamicIsland: { context in
             DynamicIsland {
@@ -130,7 +137,8 @@ struct RideShareAttributes: OneSignalLiveActivityAttributes {
 struct RideShareActivityWidget: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: RideShareAttributes.self) { context in
-            // Lock screen / Banner UI
+            let isStale = context.isStale // This should flip to true after the stale date
+            //We can then set up a condition check in the widget UI to change it based on the ActivityState
             VStack(alignment: .leading) {
                 // Header: Logo and ETA
                 HStack {
@@ -147,11 +155,15 @@ struct RideShareActivityWidget: Widget {
                 Spacer() // Push title down slightly
                 
                 // Main Title
-                Text("Your driver \(context.attributes.driverName) is on the way!")
-                    .font(.title2)
-                    .fontWeight(.semibold)
-                    .foregroundColor(.white)
-                    .padding(.bottom, 15) // Add space before progress bar
+                if !isStale {
+                    Text("Your driver \(context.attributes.driverName) is on the way!")
+                        .font(.title2)
+                        .fontWeight(.semibold)
+                        .foregroundColor(.white)
+                        .padding(.bottom, 15) // Add space before progress bar
+                } else {
+                    Text("Please Click Here To Refresh")
+                }
                 
                 // Modern Progress Bar
                 GeometryReader { geometry in

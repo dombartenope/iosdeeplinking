@@ -7,7 +7,7 @@
 		<key>ControlCenterWidgetExtension.xcscheme_^#shared#^_</key>
 		<dict>
 			<key>orderHint</key>
-			<integer>3</integer>
+			<integer>4</integer>
 		</dict>
 		<key>OSNotificationContentExtension.xcscheme_^#shared#^_</key>
 		<dict>
@@ -32,6 +32,11 @@
 	</dict>
 	<key>SuppressBuildableAutocreation</key>
 	<dict>
+		<key>8F1E42732F101FF6005EC3E8</key>
+		<dict>
+			<key>primary</key>
+			<true/>
+		</dict>
 		<key>8F70573A2BE0042D004C419F</key>
 		<dict>
 			<key>primary</key>
