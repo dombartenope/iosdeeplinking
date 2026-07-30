@@ -16,7 +16,7 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "8F1E42732F101FF6005EC3E8"
+               BlueprintIdentifier = "8F2851B92F2BD8D6001602CD"
                BuildableName = "OSNotificationContentExtension.appex"
                BlueprintName = "OSNotificationContentExtension"
                ReferencedContainer = "container:pushtostart.xcodeproj">
@@ -63,7 +63,7 @@
       <MacroExpansion>
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "8F1E42732F101FF6005EC3E8"
+            BlueprintIdentifier = "8F2851B92F2BD8D6001602CD"
             BuildableName = "OSNotificationContentExtension.appex"
             BlueprintName = "OSNotificationContentExtension"
             ReferencedContainer = "container:pushtostart.xcodeproj">

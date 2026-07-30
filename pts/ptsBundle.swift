@@ -15,5 +15,6 @@ struct ptsBundle: WidgetBundle {
         ptsLiveActivity()
         CountDownActivity()
         RideShareActivityWidget()
+        ChargeSessionDebugWidget()
     }
 }

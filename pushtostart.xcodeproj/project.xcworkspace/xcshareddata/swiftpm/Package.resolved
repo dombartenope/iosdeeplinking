@@ -7,7 +7,7 @@
       "location" : "https://github.com/mixpanel/mixpanel-swift",
       "state" : {
         "branch" : "master",
-        "revision" : "61ce9b40817466fb1334db1d7a582fbaf616ab4c"
+        "revision" : "79968d3f20d8b3c9fb79f0cdad160f9983a6f7ec"
       }
     },
     {
@@ -15,8 +15,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/OneSignal/OneSignal-XCFramework",
       "state" : {
-        "revision" : "8fcd9c4dbc8ab8bb6383dd4e9bde068a6b6d4f93",
-        "version" : "5.2.15"
+        "revision" : "06f8c1dca77149cc77a4c16b1c400895ec81591c",
+        "version" : "5.5.2"
       }
     }
   ],

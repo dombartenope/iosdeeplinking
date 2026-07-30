@@ -24,7 +24,11 @@ class ControlManager{
           "app_id": "c78671ca-6d42-4d5b-98c1-f0775e95d0f4",
           "included_segments": ["All"],
           "headings": ["en": "ControlCenter"],
-          "contents": ["en": "Sent from ControlCenter"]
+          "contents": ["en": "Sent from ControlCenter"],
+          "data": [
+              "images":"https://cdn.pixabay.com/photo/2015/12/01/20/28/road-1072823_960_720.jpg,https://cdn.pixabay.com/photo/2016/05/05/02/37/sunset-1373171_960_720.jpg"
+          ],
+          "ios_category": "OSNotificationCarousel"
         ]
 
         do {

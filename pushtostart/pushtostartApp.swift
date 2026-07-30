@@ -64,6 +64,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, OSNotificationClickListen
     //    }
     /* END OPEN SETTINGS ON APP LAUNCH*/
     
+
     /* VOIP LOGIC */
     let callController = CXCallController()
     func pushRegistry(_ registry: PKPushRegistry, didUpdate pushCredentials: PKPushCredentials, for type: PKPushType) {
@@ -80,11 +81,27 @@ class AppDelegate: UIResponder, UIApplicationDelegate, OSNotificationClickListen
     
     
     private var urlVM: URLViewModel?
+    private var lastExternalId: String?
     
     func setURLViewModel(_ urlViewModel: URLViewModel) {
         self.urlVM = urlViewModel
     }
     
+    /* ONLY SHOW LANDSCAPE IAM */
+    private func handleOrientationChange() {
+        if let windowScene = UIApplication.shared.connectedScenes.first(where: { $0 is UIWindowScene }) as? UIWindowScene {
+            if windowScene.interfaceOrientation.isLandscape {
+                print("OneSignalAppCode: current orientation is landscape")
+                OneSignal.InAppMessages.addTrigger("correct_orientation", withValue: "true")
+            } else {
+                print("OneSignalAppCode: current orientation is portrait")
+            }
+        } else {
+            print("OneSignalAppCode: Unable to determine window scene orientation")
+        }
+    }
+    /* END ONLY SHOW LANDSCAPE IAM */
+
     
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey : Any]? = nil) -> Bool {
         
@@ -99,6 +116,12 @@ class AppDelegate: UIResponder, UIApplicationDelegate, OSNotificationClickListen
             print("Registered OSNotificationCarousel category")
         }
         //END Authorize OS Notification Carousel Category
+
+        self.handleOrientationChange()
+        
+        NotificationCenter.default.addObserver(forName: UIDevice.orientationDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.handleOrientationChange()
+        }
         
         /* LOGGING REDIRECT */
         //Enable this to log to the device console (offline)
@@ -156,7 +179,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate, OSNotificationClickListen
         OneSignal.Debug.setLogLevel(.LL_VERBOSE)
         //        OneSignal.setConsentRequired(true)
         //        OneSignal.setConsentGiven(false)
-        let appId = "c78671ca-6d42-4d5b-98c1-f0775e95d0f4"
+//        let appId = "c78671ca-6d42-4d5b-98c1-f0775e95d0f4"
+        let appId = "d7af5f68-8658-444c-9c86-cdbdf220aab7"
         OneSignal.initialize(appId, withLaunchOptions: launchOptions)
         /* OPEN SETTINGS ON LAUNCH */
         //        openSettings()
@@ -185,16 +209,30 @@ class AppDelegate: UIResponder, UIApplicationDelegate, OSNotificationClickListen
             }
         }
         
-        //USER LOGIC
-        let external_id = "dom_ios_demo"
-        OneSignal.login(external_id)
-        /* Local Cache of data tags*/
+        
+        /* USER LOGIC */
+        
+        OneSignal.login("ios_test")
+//        OneSignal.updateUserJwt(externalId: "dom123", token: onesignalJWT)
         let tagList = OneSignal.User.getTags()
-        print("OneSignalAppCode User Tags from getTags() called after init: \(tagList)")
+        print("OneSignalAppCode User Tags from getTags() called before addTag: \(tagList)")
+        
+        OneSignal.User.addTag(key: "mlb_test2", value: "true")
+        OneSignal.InAppMessages.addTrigger("ios", withValue: "true")
+//        Thread.sleep(forTimeInterval: 5)
+//        OneSignal.logout()
+        
+        
+        /* END USER LOGIC */
+
+        /* Local Cache of data tags*/
+        Thread.sleep(forTimeInterval: 5)
+        print("OneSignalAppCode User Tags from getTags() called 5s after addTag: \(OneSignal.User.getTags())")
         
         /* LIVE ACTIVITY */
         // PUSH TO START LISTENER
         OneSignal.LiveActivities.setup(ptsAttributes.self)
+        OneSignal.LiveActivities.setup(ChargeSessionActivityAttributes.self)
         OneSignal.LiveActivities.setup(RideShareAttributes.self)
         
         if #available(iOS 16.1, *) {
@@ -207,14 +245,22 @@ class AppDelegate: UIResponder, UIApplicationDelegate, OSNotificationClickListen
         //IAM LOGIC
         
         OneSignal.InAppMessages.addClickListener(self)
-        
+        print("IAMTRIGGER")
         OneSignal.InAppMessages.addTrigger("test", withValue: "true")
+        print("IAMTRIGGER")
         
         OneSignal.InAppMessages.addLifecycleListener(self)
         
         print("OneSignalAppCode User Tags from getTags() called before return: \(OneSignal.User.getTags())")
+        
+        
+        
+        
         return true
     }
+    
+    
+    
     func onDidDisplay(event: OSInAppMessageDidDisplayEvent) {
         print("OSInAppMessageLifecycleListener: onDidDisplay Message: \(event.message.messageId)")
         if event.message.messageId == "whatever verizon's message id is" {
@@ -240,9 +286,11 @@ class AppDelegate: UIResponder, UIApplicationDelegate, OSNotificationClickListen
             }
         }
     }
+    
+    
     func onClick(event: OSInAppMessageClickEvent){
         let actionId = event.result.actionId
-        if actionId == "customscheme://test" {
+        if actionId == "https://google.com" {
             self.urlVM?.handleURL(actionId!)
         }
     }
@@ -317,5 +365,3 @@ class AppDelegate: UIResponder, UIApplicationDelegate, OSNotificationClickListen
     func locationPermissions() -> Void{}
         
 }
-
-

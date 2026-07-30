@@ -22,8 +22,6 @@ class NotificationViewController: UIViewController, UNNotificationContentExtensi
         override func viewDidLoad() {
             super.viewDidLoad()
             // Do any required interface initialization here.
-            self.view.backgroundColor = UIColor.red
-            print("[NCE] viewDidLoad called - background color set to red")
             print("viewDidLoad")
             self.collectionView.delegate = self
             self.collectionView.dataSource = self
@@ -47,7 +45,7 @@ class NotificationViewController: UIViewController, UNNotificationContentExtensi
         }
      
         func didReceive(_ notification: UNNotification) {
-            print("[NCE] didReceive called for notification: \(notification.request.identifier)")
+            
             self.bestAttemptContent = (notification.request.content.mutableCopy() as? UNMutableNotificationContent)
             
             if let bestAttemptContent =  bestAttemptContent {
@@ -57,7 +55,6 @@ class NotificationViewController: UIViewController, UNNotificationContentExtensi
                         if let carouselImagesURLs = additionalData["images"] as? String {
                             let list = carouselImagesURLs.components(separatedBy: ",")
                             self.carouselImages = list
-                            print("[NCE] carouselImages: \(self.carouselImages)")
                             DispatchQueue.main.async {
                                 self.collectionView.reloadData()
                             }
@@ -68,32 +65,59 @@ class NotificationViewController: UIViewController, UNNotificationContentExtensi
         }
         
         func didReceive(_ response: UNNotificationResponse, completionHandler completion: @escaping (UNNotificationContentExtensionResponseOption) -> Void) {
+            // DEBUG: Update notification title to confirm NCE action handler is firing
             if response.actionIdentifier == "OSNotificationCarousel.next" {
                 self.scrollNextItem()
+//                self.updateDebugTitle(action: "NEXT")
                 completion(UNNotificationContentExtensionResponseOption.doNotDismiss)
             }else if response.actionIdentifier == "OSNotificationCarousel.previous" {
                 self.scrollPreviousItem()
+//                self.updateDebugTitle(action: "PREV")
                 completion(UNNotificationContentExtensionResponseOption.doNotDismiss)
             }else {
                 completion(UNNotificationContentExtensionResponseOption.dismissAndForwardAction)
             }
         }
+
+        // DEBUG: Overlay label showing action + index to verify the NCE is handling button taps
+//        private lazy var debugLabel: UILabel = {
+//            let label = UILabel()
+//            label.translatesAutoresizingMaskIntoConstraints = false
+//            label.backgroundColor = UIColor.black.withAlphaComponent(0.7)
+//            label.textColor = .white
+//            label.textAlignment = .center
+//            label.font = UIFont.boldSystemFont(ofSize: 14)
+//            label.numberOfLines = 2
+//            label.layer.cornerRadius = 8
+//            label.clipsToBounds = true
+//            self.view.addSubview(label)
+//            NSLayoutConstraint.activate([
+//                label.leadingAnchor.constraint(equalTo: self.view.leadingAnchor, constant: 10),
+//                label.trailingAnchor.constraint(equalTo: self.view.trailingAnchor, constant: -10),
+//                label.bottomAnchor.constraint(equalTo: self.view.bottomAnchor, constant: -10),
+//                label.heightAnchor.constraint(equalToConstant: 44)
+//            ])
+//            return label
+//        }()
+
+//        private func updateDebugTitle(action: String) {
+//            let offsetX = self.collectionView.contentOffset.x
+//            debugLabel.text = "\(action) → Image \(self.currentIndex + 1)/\(self.carouselImages.count) | offset.x: \(Int(offsetX))"
+//        }
         
-        //current index'i belirleyip ilgili item'a scroll ettiriyoruz. Sağdan soldan eşit bölünmesi içinde sağ ve sol content inset'lerle oynuyoruz.
+    //Current Index
+        // Changed: Removed dynamic contentInset mutations that shifted content mid-scroll.
+        // Changed: Use .centeredHorizontally so the target cell lands centered regardless of direction.
         private func scrollNextItem(){
             self.currentIndex == (self.carouselImages.count - 1) ? (self.currentIndex = 0) : ( self.currentIndex += 1 )
             let indexPath = IndexPath(row: self.currentIndex, section: 0)
-            self.collectionView.contentInset.right = (indexPath.row == 0 || indexPath.row == self.carouselImages.count - 1) ? 10.0 : 20.0
-            self.collectionView.contentInset.left = (indexPath.row == 0 || indexPath.row == self.carouselImages.count - 1) ? 10.0 : 20.0
-            self.collectionView.scrollToItem(at: indexPath, at: UICollectionView.ScrollPosition.right, animated: true)
+            self.collectionView.scrollToItem(at: indexPath, at: .centeredHorizontally, animated: true)
         }
-        
+
         private func scrollPreviousItem(){
             self.currentIndex == 0 ? (self.currentIndex = self.carouselImages.count - 1) : ( self.currentIndex -= 1 )
             let indexPath = IndexPath(row: self.currentIndex, section: 0)
-            self.collectionView.contentInset.right = (indexPath.row == 0 || indexPath.row == self.carouselImages.count - 1) ? 10.0 : 20.0
-            self.collectionView.contentInset.left = (indexPath.row == 0 || indexPath.row == self.carouselImages.count - 1) ? 10.0 : 20.0
-            self.collectionView.scrollToItem(at: indexPath, at: UICollectionView.ScrollPosition.left, animated: true)
+            self.collectionView.scrollToItem(at: indexPath, at: .centeredHorizontally, animated: true)
         }
         
     }
@@ -128,16 +152,14 @@ class NotificationViewController: UIViewController, UNNotificationContentExtensi
             let cell = collectionView.dequeueReusableCell(withReuseIdentifier: identifier, for: indexPath) as! CarouselNotificationCell
             let imagePath = self.carouselImages[indexPath.row]
             cell.configure(imagePath: imagePath)
-            print("[NCE] Configuring cell for imagePath: \(imagePath)")
             cell.layer.cornerRadius = 8.0
             return cell
         }
         
+        // Changed: Uniform cell size so scrollToItem lands consistently for every item.
         func collectionView(_ collectionView: UICollectionView, layout collectionViewLayout: UICollectionViewLayout, sizeForItemAt indexPath: IndexPath) -> CGSize {
             let width = self.collectionView.frame.width
-            let cellWidth = (indexPath.row == 0 || indexPath.row == self.carouselImages.count - 1) ? (width - 30) : (width - 40)
-            return CGSize(width: cellWidth, height: width - 20.0)
+            return CGSize(width: width - 20.0, height: width - 20.0)
         }
         
     }
-
