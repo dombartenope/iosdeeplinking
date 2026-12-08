@@ -4,7 +4,7 @@
 <dict>
 	<key>com.apple.security.application-groups</key>
 	<array>
-		<string>group.com.dom.support.OneSignalNotificationServiceExtension.onesignal</string>
+		<string>group.com.dom.support.onesignal</string>
 	</array>
 </dict>
 </plist>

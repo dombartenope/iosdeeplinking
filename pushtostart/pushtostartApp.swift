@@ -32,6 +32,10 @@ struct pushtostartApp: App {
                 .onAppear {
                     appDelegate.setURLViewModel(urlViewModel) // Pass the instance to AppDelegate
                 }
+                .onOpenURL { url in
+                    // Custom scheme links, e.g. a Live Activity tap (deeplink://liveactivity/...)
+                    urlViewModel.handleURL(url.absoluteString)
+                }
         }
     }
 }
@@ -44,7 +48,7 @@ struct pushtostartApp: App {
 // }
 /* END LOGGING EXTENSION */
 
-class AppDelegate: UIResponder, UIApplicationDelegate, OSNotificationClickListener, OSInAppMessageClickListener, OSInAppMessageLifecycleListener, PKPushRegistryDelegate, OSNotificationLifecycleListener{
+class AppDelegate: UIResponder, UIApplicationDelegate, OSNotificationClickListener, OSInAppMessageClickListener, OSInAppMessageLifecycleListener, PKPushRegistryDelegate, CXProviderDelegate, OSNotificationLifecycleListener{
     
     /*
      Troubleshooting Instructions:
@@ -66,7 +70,19 @@ class AppDelegate: UIResponder, UIApplicationDelegate, OSNotificationClickListen
     
 
     /* VOIP LOGIC */
+    // Since iOS 13, every VoIP push must be reported to CallKit as an incoming call,
+    // or iOS kills the app and eventually stops delivering VoIP pushes to it.
     let callController = CXCallController()
+    private lazy var callProvider: CXProvider = {
+        let config = CXProviderConfiguration()
+        config.supportsVideo = false
+        config.maximumCallsPerCallGroup = 1
+        config.supportedHandleTypes = [.generic]
+        let provider = CXProvider(configuration: config)
+        provider.setDelegate(self, queue: nil)
+        return provider
+    }()
+
     func pushRegistry(_ registry: PKPushRegistry, didUpdate pushCredentials: PKPushCredentials, for type: PKPushType) {
         print("==================== VOIP ====================")
         let tokenData = pushCredentials.token
@@ -74,8 +90,41 @@ class AppDelegate: UIResponder, UIApplicationDelegate, OSNotificationClickListen
         print("VoIP Push Token: \(tokenString)")
     }
     
-    func pushRegistry(_ registry: PKPushRegistry, didReceiveIncomingPushWith payload: PKPushPayload, for type: PKPushType) {
+    func pushRegistry(_ registry: PKPushRegistry, didReceiveIncomingPushWith payload: PKPushPayload, for type: PKPushType, completion: @escaping () -> Void) {
         print("==================== VOIP RECEIVED ====================")
+        print("VoIP payload: \(payload.dictionaryPayload)")
+        guard type == .voIP else {
+            completion()
+            return
+        }
+        // Caller name comes from a "caller" key in the payload, if present
+        let caller = payload.dictionaryPayload["caller"] as? String ?? "OneSignal Demo"
+        let update = CXCallUpdate()
+        update.remoteHandle = CXHandle(type: .generic, value: caller)
+        update.localizedCallerName = caller
+        update.hasVideo = false
+        callProvider.reportNewIncomingCall(with: UUID(), update: update) { error in
+            if let error {
+                print("[CallKit] Failed to report incoming call: \(error.localizedDescription)")
+            }
+            completion()
+        }
+    }
+
+    // CXProviderDelegate: this demo has no real audio, so answering just ends the call
+    func providerDidReset(_ provider: CXProvider) {
+        print("[CallKit] Provider reset")
+    }
+
+    func provider(_ provider: CXProvider, perform action: CXAnswerCallAction) {
+        print("[CallKit] Answered call \(action.callUUID)")
+        action.fulfill()
+        provider.reportCall(with: action.callUUID, endedAt: Date(), reason: .remoteEnded)
+    }
+
+    func provider(_ provider: CXProvider, perform action: CXEndCallAction) {
+        print("[CallKit] Ended call \(action.callUUID)")
+        action.fulfill()
     }
     /* END VOIP LOGIC */
     
@@ -226,8 +275,10 @@ class AppDelegate: UIResponder, UIApplicationDelegate, OSNotificationClickListen
         /* END USER LOGIC */
 
         /* Local Cache of data tags*/
-        Thread.sleep(forTimeInterval: 5)
-        print("OneSignalAppCode User Tags from getTags() called 5s after addTag: \(OneSignal.User.getTags())")
+        // Read the tag cache again 5s later without blocking the main thread
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
+            print("OneSignalAppCode User Tags from getTags() called 5s after addTag: \(OneSignal.User.getTags())")
+        }
         
         /* LIVE ACTIVITY */
         // PUSH TO START LISTENER
@@ -263,13 +314,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, OSNotificationClickListen
     
     func onDidDisplay(event: OSInAppMessageDidDisplayEvent) {
         print("OSInAppMessageLifecycleListener: onDidDisplay Message: \(event.message.messageId)")
-        if event.message.messageId == "whatever verizon's message id is" {
-            //show cisco
-            OneSignal.InAppMessages.addTrigger("cisco", withValue: "test")
-        } else {
-            //show uber eats
-            OneSignal.InAppMessages.addTrigger("ubereats", withValue: "test")
-        }
+        displayStart = Date()
     }
     
     
@@ -358,6 +403,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, OSNotificationClickListen
         guard let start = displayStart else { return }
         let viewDuration = Date().timeIntervalSince(start)
         print("In-App WebView viewed for \(viewDuration) sec")
+        displayStart = nil
         
     }
     

@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		8F8073C12E5371FC00132777 /* OneSignalExtension in Frameworks */ = {isa = PBXBuildFile; productRef = 8F8073C02E5371FC00132777 /* OneSignalExtension */; };
 		8F268EAC2DB9340F0003EA3B /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8F70576B2BE004AC004C419F /* WidgetKit.framework */; };
 		8F268EAD2DB9340F0003EA3B /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8F70576D2BE004AC004C419F /* SwiftUI.framework */; };
 		8F268EBA2DB934100003EA3B /* ControlCenterWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 8F268EAB2DB9340F0003EA3B /* ControlCenterWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -194,6 +195,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				8F8073C12E5371FC00132777 /* OneSignalExtension in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -390,6 +392,7 @@
 			);
 			name = OneSignalNotificationServiceExtension;
 			packageProductDependencies = (
+				8F8073C02E5371FC00132777 /* OneSignalExtension */,
 			);
 			productName = OneSignalNotificationServiceExtension;
 			productReference = 8F8073B32E5371FC00132777 /* OneSignalNotificationServiceExtension.appex */;
@@ -925,6 +928,7 @@
 		8F8073BD2E5371FC00132777 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = OneSignalNotificationServiceExtension/OneSignalNotificationServiceExtension.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 99SW8E36CT;
@@ -1054,6 +1058,11 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		8F8073C02E5371FC00132777 /* OneSignalExtension */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 8F70574C2BE00480004C419F /* XCRemoteSwiftPackageReference "OneSignal-XCFramework" */;
+			productName = OneSignalExtension;
+		};
 		8F70574D2BE00480004C419F /* OneSignalExtension */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 8F70574C2BE00480004C419F /* XCRemoteSwiftPackageReference "OneSignal-XCFramework" */;

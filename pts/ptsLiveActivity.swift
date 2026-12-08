@@ -206,7 +206,7 @@ struct ptsLiveActivity: Widget {
             } minimal: {
                 Text(context.state.emoji)
             }
-            .widgetURL(URL(string: "http://www.apple.com"))
+            .widgetURL(URL(string: "deeplink://liveactivity/pts"))
             .keylineTint(Color.red)
         }
     }
@@ -258,7 +258,7 @@ struct CountDownActivity: Widget {
             } minimal: {
                 Text(context.state.dynamicData)
             }
-            .widgetURL(URL(string: "http://www.apple.com"))
+            .widgetURL(URL(string: "deeplink://liveactivity/countdown"))
             .keylineTint(Color.red)
         }
     }
